@@ -1,0 +1,1167 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>産直EC 採算シミュレーター</title>
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --surface-muted: #f1f3ef;
+      --border: #dfe4dc;
+      --text: #1c241e;
+      --text-sub: #5c6860;
+      --primary: #1f5440;
+      --primary-soft: #e8f2ed;
+      --green-bg: #e7f6ec;
+      --green-text: #155736;
+      --green-border: #9fd8b5;
+      --amber-bg: #fef6e4;
+      --amber-text: #855200;
+      --amber-border: #f3d082;
+      --red-bg: #fdecec;
+      --red-text: #9e2222;
+      --red-border: #f2b0b0;
+      --seg-farmer: #2e6f56;
+      --seg-ship: #d9822b;
+      --seg-pack: #8b7355;
+      --seg-fee: #567796;
+      --seg-shrink: #8f9aa3;
+      --seg-cpa: #a35d8a;
+      --seg-profit: #28a745;
+      --seg-loss: #d94343;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(20, 35, 25, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-sub);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: 1px solid var(--primary);
+      padding: 9px 14px;
+    }
+    .btn-primary:hover { background: #174131; }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 13px;
+    }
+    .btn-secondary:hover { background: var(--surface-muted); }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preset-btn {
+      background: var(--surface);
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .preset-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .preset-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .signal-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .signal-banner.go {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+    .signal-banner.caution {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+    .signal-banner.stop {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red-text);
+    }
+
+    .signal-dot {
+      font-size: 1.35rem;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .signal-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin-bottom: 2px;
+    }
+    .signal-desc {
+      font-size: 0.84rem;
+      opacity: 0.95;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+    .field:last-child { margin-bottom: 0; }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .field-header label {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .num-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+    }
+
+    .num-wrap input[type="number"] {
+      width: 78px;
+      border: none;
+      background: transparent;
+      text-align: right;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .num-wrap span {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: 2px solid var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      margin: 2px 0 0;
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .note-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--surface-muted);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi.highlight-pos {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+    .kpi.highlight-neg {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .kpi.highlight-pos .kpi-val { color: var(--green-text); }
+    .kpi.highlight-neg .kpi-val { color: var(--red-text); }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-section {
+      margin-bottom: 16px;
+    }
+
+    .bar-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .stacked-bar {
+      width: 100%;
+      height: 22px;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      background: #e9ece8;
+    }
+
+    .bar-seg {
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-top: 8px;
+      font-size: 0.74rem;
+      color: var(--text-sub);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    table.breakdown {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table.breakdown td {
+      padding: 7px 4px;
+      border-bottom: 1px solid #eef1ec;
+    }
+    table.breakdown tr:last-child td {
+      border-bottom: none;
+    }
+    table.breakdown td.num {
+      text-align: right;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    table.breakdown td.pct {
+      text-align: right;
+      color: var(--text-sub);
+      width: 64px;
+      font-size: 0.78rem;
+    }
+    table.breakdown tr.subtotal td {
+      border-top: 1px solid var(--border);
+      background: #f9faf8;
+      font-weight: 700;
+    }
+    table.breakdown tr.total td {
+      border-top: 2px solid var(--text);
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .discord-box {
+      margin-top: 16px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .discord-preview {
+      background: #2b2d31;
+      color: #e3e5e8;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.76rem;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      margin: 8px 0 10px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1c241e;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 99;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .rule-footer {
+      margin-top: 18px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+    }
+    .rule-footer strong { color: var(--text); }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>産直EC 採算シミュレーター</h1>
+        <p>商品ごとの手取り・送料・手数料・許容CPAを10秒で試算し、Discordへ共有できます。</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-secondary" id="btnShareUrl">共有URLをコピー</button>
+        <button type="button" class="btn-primary" id="btnCopyDiscordTop">Discord用メモをコピー</button>
+      </div>
+    </header>
+
+    <div class="preset-bar" id="presetBar"></div>
+
+    <div class="signal-banner caution" id="signalBanner">
+      <div class="signal-dot" id="signalEmoji">🟡</div>
+      <div>
+        <div class="signal-title" id="signalTitle">判定中...</div>
+        <div class="signal-desc" id="signalDesc"></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left: Inputs -->
+      <section class="card">
+        <h2 class="card-title">
+          <span>条件入力（1件あたり・税込）</span>
+          <button type="button" class="btn-secondary" id="btnReset" style="padding: 4px 10px; font-size: 0.76rem;">初期値に戻す</button>
+        </h2>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="inName">商品名・規格メモ</label>
+          </div>
+          <input type="text" id="inName" placeholder="例：和歌山みかん 5kg（個人直送）" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="inPrice">販売価格（送料込み）</label>
+            <div class="num-wrap"><span>¥</span><input type="number" id="inPrice" min="500" max="30000" step="50" /></div>
+          </div>
+          <input type="range" id="rgPrice" min="1000" max="10000" step="50" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="inFarmer">農家仕入・手取り</label>
+            <div class="num-wrap"><span>¥</span><input type="number" id="inFarmer" min="0" max="20000" step="50" /></div>
+          </div>
+          <input type="range" id="rgFarmer" min="0" max="6000" step="50" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="inShipping">送料（常温・クール含む実費）</label>
+            <div class="num-wrap"><span>¥</span><input type="number" id="inShipping" min="0" max="5000" step="10" /></div>
+          </div>
+          <input type="range" id="rgShipping" min="0" max="2500" step="10" />
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="inPackaging">梱包・資材・選果追加費</label>
+            <div class="num-wrap"><span>¥</span><input type="number" id="inPackaging" min="0" max="2000" step="10" /></div>
+          </div>
+          <input type="range" id="rgPackaging" min="0" max="800" step="10" />
+        </div>
+
+        <div class="row-2" style="margin-bottom: 14px;">
+          <div class="field" style="margin-bottom: 0;">
+            <div class="field-header">
+              <label for="inChannel">販売チャネル</label>
+            </div>
+            <select id="inChannel">
+              <option value="tiktok">TikTok Shop（7.0%）</option>
+              <option value="base_std">BASE スタンダード（6.6%+¥40）</option>
+              <option value="base_growth">BASE グロース（2.9%）</option>
+              <option value="direct_card">自社EC・フォーム（決済3.6%）</option>
+              <option value="tabechoku">食べチョク（商品代19.7%+¥76）</option>
+              <option value="custom">カスタム料率（%）</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <div class="field-header">
+              <label for="inShrinkage">破損・返品引当</label>
+              <div class="num-wrap"><input type="number" id="inShrinkage" min="0" max="20" step="0.5" style="width: 48px;" /><span>%</span></div>
+            </div>
+            <input type="range" id="rgShrinkage" min="0" max="10" step="0.5" />
+          </div>
+        </div>
+
+        <div class="field hidden" id="customRateWrap">
+          <div class="field-header">
+            <label for="inCustomRate">カスタム手数料率（総額に対して）</label>
+            <div class="num-wrap"><input type="number" id="inCustomRate" min="0" max="40" step="0.5" style="width: 54px;" /><span>%</span></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="inCpa">獲得コスト（広告・制作・成果報酬 CPA）</label>
+            <div class="num-wrap"><span>¥</span><input type="number" id="inCpa" min="0" max="5000" step="50" /></div>
+          </div>
+          <input type="range" id="rgCpa" min="0" max="1500" step="50" />
+        </div>
+
+        <div class="note-box" id="presetNote"></div>
+      </section>
+
+      <!-- Right: Results & Discord -->
+      <section class="card">
+        <h2 class="card-title">試算結果</h2>
+
+        <div class="kpi-grid">
+          <div class="kpi" id="kpiNetBox">
+            <div class="kpi-label">1件あたり純利益（貢献利益）</div>
+            <div class="kpi-val" id="kpiNet">¥0</div>
+            <div class="kpi-sub" id="kpiNetPct">利益率 0.0%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">許容CPA（販促前粗利）</div>
+            <div class="kpi-val" id="kpiMaxCpa">¥0</div>
+            <div class="kpi-sub" id="kpiMaxCpaPct">粗利率 0.0%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">損益分岐の販売価格</div>
+            <div class="kpi-val" id="kpiBreakeven">¥0</div>
+            <div class="kpi-sub" id="kpiTarget20">純利20%目安: ¥0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">送料比率 / 農家手取り率</div>
+            <div class="kpi-val" id="kpiShipRatio">0.0%</div>
+            <div class="kpi-sub" id="kpiFarmerRatio">農家手取り 0.0%</div>
+          </div>
+        </div>
+
+        <div class="bar-section">
+          <div class="bar-title">
+            <span>販売価格の構成内訳</span>
+            <span id="barWarning" style="color: var(--red-text); font-weight: 700;"></span>
+          </div>
+          <div class="stacked-bar" id="stackedBar"></div>
+          <div class="legend">
+            <span class="legend-item"><i class="dot" style="background: var(--seg-farmer);"></i>農家手取り</span>
+            <span class="legend-item"><i class="dot" style="background: var(--seg-ship);"></i>送料</span>
+            <span class="legend-item"><i class="dot" style="background: var(--seg-pack);"></i>資材</span>
+            <span class="legend-item"><i class="dot" style="background: var(--seg-fee);"></i>手数料</span>
+            <span class="legend-item"><i class="dot" style="background: var(--seg-shrink);"></i>破損引当</span>
+            <span class="legend-item"><i class="dot" style="background: var(--seg-cpa);"></i>CPA</span>
+            <span class="legend-item"><i class="dot" style="background: var(--seg-profit);"></i>純利益</span>
+          </div>
+        </div>
+
+        <table class="breakdown">
+          <tbody>
+            <tr>
+              <td>販売価格（送料込み）</td>
+              <td class="num" id="tbPrice">¥0</td>
+              <td class="pct">100.0%</td>
+            </tr>
+            <tr>
+              <td>− 農家仕入・手取り</td>
+              <td class="num" id="tbFarmer">¥0</td>
+              <td class="pct" id="tbFarmerPct">0.0%</td>
+            </tr>
+            <tr>
+              <td>− 送料</td>
+              <td class="num" id="tbShipping">¥0</td>
+              <td class="pct" id="tbShippingPct">0.0%</td>
+            </tr>
+            <tr id="rowPackaging">
+              <td>− 梱包・資材・選果追加費</td>
+              <td class="num" id="tbPackaging">¥0</td>
+              <td class="pct" id="tbPackagingPct">0.0%</td>
+            </tr>
+            <tr>
+              <td id="tbFeeLabel">− 販売手数料</td>
+              <td class="num" id="tbFee">¥0</td>
+              <td class="pct" id="tbFeePct">0.0%</td>
+            </tr>
+            <tr>
+              <td id="tbShrinkLabel">− 破損・返品引当</td>
+              <td class="num" id="tbShrink">¥0</td>
+              <td class="pct" id="tbShrinkPct">0.0%</td>
+            </tr>
+            <tr class="subtotal">
+              <td>＝ 販促前粗利（許容CPA上限）</td>
+              <td class="num" id="tbPreCpa">¥0</td>
+              <td class="pct" id="tbPreCpaPct">0.0%</td>
+            </tr>
+            <tr>
+              <td>− 獲得コスト（CPA）</td>
+              <td class="num" id="tbCpa">¥0</td>
+              <td class="pct" id="tbCpaPct">0.0%</td>
+            </tr>
+            <tr class="total">
+              <td>＝ 1件あたり純利益</td>
+              <td class="num" id="tbNet">¥0</td>
+              <td class="pct" id="tbNetPct">0.0%</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="discord-box">
+          <div class="bar-title" style="margin-bottom: 4px;">
+            <span>Discord 貼り付け用サマリー</span>
+          </div>
+          <div class="discord-preview" id="discordPreview"></div>
+          <div class="action-row">
+            <button type="button" class="btn-primary" id="btnCopyDiscord">Discord用メモをコピー</button>
+            <button type="button" class="btn-secondary" id="btnShareUrl2">この数値の共有URLをコピー</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="rule-footer">
+      <div><strong>🟢 GO目安:</strong> 許容CPA ¥700以上 かつ 黒字</div>
+      <div><strong>🟡 要調整:</strong> 許容CPA ¥400〜699 または 送料比率25%超</div>
+      <div><strong>🔴 STOP目安:</strong> 許容CPA ¥400未満 または 純利益マイナス</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">コピーしました</div>
+
+  <script>
+    const PRESETS = [
+  {
+    "id": "mikan_direct",
+    "label": "和歌山みかん 5kg（個人直送・仮説）",
+    "name": "和歌山みかん 5kg（個人直送）",
+    "price": 3650,
+    "farmer": 1900,
+    "shipping": 931,
+    "packaging": 0,
+    "channel": "tiktok",
+    "shrinkage": 3.0,
+    "cpa": 100,
+    "note": "農家手取り380円/kg・契約送料931円想定。資材・選果人件費が別途かかる場合は「梱包・資材」に加算してください。"
+  },
+  {
+    "id": "mikan_group",
+    "label": "和歌山みかん 5kg（共同購入・20kg同梱）",
+    "name": "和歌山みかん 5kg（共同購入・4世帯同梱）",
+    "price": 3650,
+    "farmer": 1900,
+    "shipping": 373,
+    "channel": "tiktok",
+    "packaging": 0,
+    "shrinkage": 3.0,
+    "cpa": 100,
+    "note": "20kg箱の契約送料1,490円を4世帯（各5kg）で案分した試算（約373円/世帯）。小分け袋・拠点運営費は別途。"
+  },
+  {
+    "id": "mikan_market",
+    "label": "和歌山みかん 5kg（市場相場ストレス）",
+    "name": "和歌山みかん 5kg（直販相場ベース）",
+    "price": 2800,
+    "farmer": 1400,
+    "shipping": 900,
+    "packaging": 0,
+    "channel": "tiktok",
+    "shrinkage": 3.0,
+    "cpa": 100,
+    "note": "市場の産地直送相場（5kg送料込み2,800円水準）・農家手取り280円/kgでのストレステスト。"
+  },
+  {
+    "id": "kuromame",
+    "label": "丹波黒枝豆 1kg（SNS直販・参考）",
+    "name": "丹波篠山 黒枝豆 1kg（SNS直販）",
+    "price": 4500,
+    "farmer": 2250,
+    "shipping": 931,
+    "packaging": 0,
+    "channel": "tiktok",
+    "shrinkage": 3.0,
+    "cpa": 100,
+    "note": "SNS直販単価4,000〜5,000円/kg・卸値2,000〜2,500円/kgの中央値で試算。クール便利用時は送料を上乗せしてください。"
+  }
+];
+
+    const CHANNELS = {
+      tiktok:      { name: "TikTok Shop (7.0%)",          rate: 0.07,  fixed: 0,  base: "total", note: "送料込み総額の7.0%で算出" },
+      base_std:    { name: "BASE スタンダード (6.6%+¥40)", rate: 0.066, fixed: 40, base: "total", note: "送料込み総額の6.6%+40円（Pay ID経由は別料率）" },
+      base_growth: { name: "BASE グロース (2.9%)",         rate: 0.029, fixed: 0,  base: "total", note: "決済手数料2.9%のみ反映（月額16,580円は別途固定費）" },
+      direct_card: { name: "自社EC・フォーム (決済3.6%)",  rate: 0.036, fixed: 0,  base: "total", note: "決済手数料3.6%想定" },
+      tabechoku:   { name: "食べチョク (19.7%+¥76)",       rate: 0.197, fixed: 76, base: "item",  note: "商品代金（総額−送料）の19.7%＋伝票連携76円で算出" },
+      custom:      { name: "カスタム",                     rate: 0.10,  fixed: 0,  base: "total", note: "指定した手数料率を送料込み総額に適用" }
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    const DEFAULT_CUSTOM_RATE = 10;
+    const state = {
+      activePresetId: PRESETS[0].id,
+      name: PRESETS[0].name,
+      price: PRESETS[0].price,
+      farmer: PRESETS[0].farmer,
+      shipping: PRESETS[0].shipping,
+      packaging: PRESETS[0].packaging,
+      channel: PRESETS[0].channel,
+      customRate: DEFAULT_CUSTOM_RATE,
+      shrinkage: PRESETS[0].shrinkage,
+      cpa: PRESETS[0].cpa,
+      note: PRESETS[0].note
+    };
+
+    function fmtYen(n) {
+      const r = Math.round(n);
+      const sign = r < 0 ? "-" : "";
+      return sign + "¥" + Math.abs(r).toLocaleString("ja-JP");
+    }
+
+    function fmtPct(n) {
+      return n.toFixed(1) + "%";
+    }
+
+    function showToast(msg) {
+      const t = el("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function renderPresetButtons() {
+      const bar = el("presetBar");
+      bar.innerHTML = "";
+      PRESETS.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-btn" + (state.activePresetId === p.id ? " active" : "");
+        btn.textContent = p.label;
+        btn.addEventListener("click", () => applyPreset(p.id));
+        bar.appendChild(btn);
+      });
+    }
+
+    function applyPreset(id) {
+      const p = PRESETS.find((x) => x.id === id) || PRESETS[0];
+      state.activePresetId = p.id;
+      state.name = p.name;
+      state.price = p.price;
+      state.farmer = p.farmer;
+      state.shipping = p.shipping;
+      state.packaging = p.packaging;
+      state.channel = p.channel;
+      state.shrinkage = p.shrinkage;
+      state.cpa = p.cpa;
+      state.note = p.note;
+      syncInputsFromState();
+      renderPresetButtons();
+      recalc();
+    }
+
+    function syncInputsFromState() {
+      el("inName").value = state.name;
+      el("inPrice").value = state.price;
+      el("rgPrice").value = Math.min(10000, Math.max(1000, state.price));
+      el("inFarmer").value = state.farmer;
+      el("rgFarmer").value = Math.min(6000, Math.max(0, state.farmer));
+      el("inShipping").value = state.shipping;
+      el("rgShipping").value = Math.min(2500, Math.max(0, state.shipping));
+      el("inPackaging").value = state.packaging;
+      el("rgPackaging").value = Math.min(800, Math.max(0, state.packaging));
+      el("inChannel").value = state.channel;
+      el("inCustomRate").value = state.customRate;
+      el("inShrinkage").value = state.shrinkage;
+      el("rgShrinkage").value = Math.min(10, Math.max(0, state.shrinkage));
+      el("inCpa").value = state.cpa;
+      el("rgCpa").value = Math.min(1500, Math.max(0, state.cpa));
+      el("customRateWrap").classList.toggle("hidden", state.channel !== "custom");
+    }
+
+    function computeMetrics() {
+      const price = Math.max(0, Number(state.price) || 0);
+      const farmer = Math.max(0, Number(state.farmer) || 0);
+      const shipping = Math.max(0, Number(state.shipping) || 0);
+      const packaging = Math.max(0, Number(state.packaging) || 0);
+      const shrinkRate = Math.max(0, Number(state.shrinkage) || 0) / 100;
+      const cpa = Math.max(0, Number(state.cpa) || 0);
+
+      const ch = CHANNELS[state.channel] || CHANNELS.tiktok;
+      const rate = state.channel === "custom" ? Math.max(0, Number(state.customRate) || 0) / 100 : ch.rate;
+      const fixed = ch.fixed;
+
+      let fee = 0;
+      if (ch.base === "item") {
+        const itemPrice = Math.max(0, price - shipping);
+        fee = itemPrice * rate + fixed;
+      } else {
+        fee = price * rate + fixed;
+      }
+
+      const shrinkage = price * shrinkRate;
+      const preCpa = price - farmer - shipping - packaging - fee - shrinkage;
+      const net = preCpa - cpa;
+
+      const netPct = price > 0 ? (net / price) * 100 : 0;
+      const preCpaPct = price > 0 ? (preCpa / price) * 100 : 0;
+      const shipPct = price > 0 ? (shipping / price) * 100 : 0;
+      const farmerPct = price > 0 ? (farmer / price) * 100 : 0;
+
+      // Break-even price & 20% net margin target price
+      let breakeven = 0;
+      let target20 = 0;
+      const denom = 1 - rate - shrinkRate;
+      if (denom > 0) {
+        const fixedCosts = ch.base === "item"
+          ? farmer + shipping * (1 - rate) + packaging + fixed + cpa
+          : farmer + shipping + packaging + fixed + cpa;
+        breakeven = fixedCosts / denom;
+        target20 = (denom - 0.20) > 0 ? fixedCosts / (denom - 0.20) : 0;
+      }
+
+      // Traffic light evaluation
+      let status = "go";
+      let emoji = "🟢";
+      let title = "GO（テスト出品の優先候補）";
+      let desc = `販促前粗利（許容CPA）が ${fmtYen(preCpa)} 確保できており、ショート動画検証や少額テスト配信に耐えられる水準です。`;
+
+      if (net < 0 || preCpa < 400) {
+        status = "stop";
+        emoji = "🔴";
+        if (net < 0) {
+          title = "STOP（現状条件では赤字）";
+          desc = `1件あたり ${fmtYen(Math.abs(net))} の赤字です。損益分岐には販売価格 ${fmtYen(breakeven)} 以上、または送料・仕入条件の見直しが必要です。`;
+        } else {
+          title = "STOP（粗利が薄く集客余力が不足）";
+          desc = `許容CPAが ${fmtYen(preCpa)} しか残らないため、広告費や制作・成果報酬が発生すると即赤字化します。価格・規格・商材の変更を推奨します。`;
+        }
+      } else if (preCpa < 700 || shipPct > 25) {
+        status = "caution";
+        emoji = "🟡";
+        title = "要調整（送料比率または粗利バッファに注意）";
+        const reasons = [];
+        if (shipPct > 25) reasons.push(`送料が販売価格の ${fmtPct(shipPct)} を占有`);
+        if (preCpa < 700) reasons.push(`許容CPAが ${fmtYen(preCpa)} とややタイト`);
+        desc = `${reasons.join("・")}しています。高単価品種・訳あり品（仕入圧縮）・同梱や常温小包への切替で改善余地があります。`;
+      }
+
+      return {
+        price, farmer, shipping, packaging, fee, shrinkage, preCpa, net,
+        netPct, preCpaPct, shipPct, farmerPct, breakeven, target20,
+        rate, ch, status, emoji, title, desc
+      };
+    }
+
+    function buildShareUrl() {
+      const params = new URLSearchParams();
+      params.set("n", state.name);
+      params.set("p", state.price);
+      params.set("f", state.farmer);
+      params.set("s", state.shipping);
+      if (state.packaging > 0) params.set("pk", state.packaging);
+      params.set("ch", state.channel);
+      if (state.channel === "custom") params.set("cr", state.customRate);
+      params.set("sh", state.shrinkage);
+      params.set("c", state.cpa);
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.hash = params.toString();
+      return url.href;
+    }
+
+    function buildDiscordText(m) {
+      const chLabel = state.channel === "custom"
+        ? `カスタム (${state.customRate}%)`
+        : m.ch.name;
+      const lines = [
+        `${m.emoji} **【採算テスト】${state.name || "新規候補商品"}**`,
+        `販売価格: ${fmtYen(m.price)}（税込・送料込）｜チャネル: ${chLabel}`,
+        `・農家手取り: ${fmtYen(m.farmer)}（${fmtPct(m.farmerPct)}）`,
+        `・送料: ${fmtYen(m.shipping)}（${fmtPct(m.shipPct)}）` + (m.packaging > 0 ? ` ＋ 梱包資材: ${fmtYen(m.packaging)}` : ""),
+        `・手数料＋破損引当(${state.shrinkage}%): ${fmtYen(m.fee + m.shrinkage)}`,
+        `▶ **許容CPA（販促前粗利）: ${fmtYen(m.preCpa)}（${fmtPct(m.preCpaPct)}）**`,
+        `▶ **純利益（CPA ${fmtYen(state.cpa)}想定）: ${fmtYen(m.net)}（${fmtPct(m.netPct)}）**｜損益分岐: ${fmtYen(m.breakeven)}`,
+        `判定: ${m.title}`
+      ];
+      if (window.location.protocol.startsWith("http")) {
+        lines.push(`試算リンク: ${buildShareUrl()}`);
+      }
+      return lines.join("\n");
+    }
+
+    function recalc() {
+      const m = computeMetrics();
+
+      // Banner
+      const banner = el("signalBanner");
+      banner.className = "signal-banner " + m.status;
+      el("signalEmoji").textContent = m.emoji;
+      el("signalTitle").textContent = m.title;
+      el("signalDesc").textContent = m.desc;
+
+      // KPIs
+      el("kpiNet").textContent = fmtYen(m.net);
+      el("kpiNetPct").textContent = `利益率 ${fmtPct(m.netPct)}`;
+      const netBox = el("kpiNetBox");
+      netBox.className = "kpi " + (m.net < 0 ? "highlight-neg" : (m.status === "go" ? "highlight-pos" : ""));
+
+      el("kpiMaxCpa").textContent = fmtYen(m.preCpa);
+      el("kpiMaxCpaPct").textContent = `粗利率 ${fmtPct(m.preCpaPct)}`;
+
+      el("kpiBreakeven").textContent = m.breakeven > 0 ? fmtYen(m.breakeven) : "—";
+      el("kpiTarget20").textContent = m.target20 > 0 ? `純利20%目安: ${fmtYen(m.target20)}` : "純利20%目安: 算出不可";
+
+      el("kpiShipRatio").textContent = fmtPct(m.shipPct);
+      el("kpiFarmerRatio").textContent = `農家手取り ${fmtPct(m.farmerPct)}`;
+
+      // Stacked bar
+      const bar = el("stackedBar");
+      bar.innerHTML = "";
+      const totalCost = m.farmer + m.shipping + m.packaging + m.fee + m.shrinkage + state.cpa;
+      const denom = Math.max(m.price, totalCost, 1);
+      const segs = [
+        { val: m.farmer,    color: "var(--seg-farmer)", label: "農家手取り" },
+        { val: m.shipping,  color: "var(--seg-ship)",   label: "送料" },
+        { val: m.packaging, color: "var(--seg-pack)",   label: "梱包資材" },
+        { val: m.fee,       color: "var(--seg-fee)",    label: "手数料" },
+        { val: m.shrinkage, color: "var(--seg-shrink)", label: "破損引当" },
+        { val: state.cpa,   color: "var(--seg-cpa)",    label: "CPA" }
+      ];
+      if (m.net >= 0) {
+        segs.push({ val: m.net, color: "var(--seg-profit)", label: "純利益" });
+        el("barWarning").textContent = "";
+      } else {
+        el("barWarning").textContent = `コスト超過 ${fmtYen(Math.abs(m.net))}`;
+      }
+      segs.forEach((s) => {
+        if (s.val <= 0) return;
+        const d = document.createElement("div");
+        d.className = "bar-seg";
+        d.style.width = ((s.val / denom) * 100).toFixed(2) + "%";
+        d.style.background = s.color;
+        d.title = `${s.label}: ${fmtYen(s.val)} (${m.price > 0 ? fmtPct(s.val / m.price * 100) : "0.0%"})`;
+        bar.appendChild(d);
+      });
+
+      // Breakdown table
+      const pct = (v) => m.price > 0 ? fmtPct((v / m.price) * 100) : "0.0%";
+      el("tbPrice").textContent = fmtYen(m.price);
+      el("tbFarmer").textContent = fmtYen(m.farmer);
+      el("tbFarmerPct").textContent = pct(m.farmer);
+      el("tbShipping").textContent = fmtYen(m.shipping);
+      el("tbShippingPct").textContent = pct(m.shipping);
+      el("rowPackaging").classList.toggle("hidden", m.packaging === 0);
+      el("tbPackaging").textContent = fmtYen(m.packaging);
+      el("tbPackagingPct").textContent = pct(m.packaging);
+
+      el("tbFeeLabel").textContent = `− 販売手数料（${state.channel === "custom" ? state.customRate + "%" : m.ch.name}）`;
+      el("tbFee").textContent = fmtYen(m.fee);
+      el("tbFeePct").textContent = pct(m.fee);
+
+      el("tbShrinkLabel").textContent = `− 破損・返品引当（${state.shrinkage}%）`;
+      el("tbShrink").textContent = fmtYen(m.shrinkage);
+      el("tbShrinkPct").textContent = pct(m.shrinkage);
+
+      el("tbPreCpa").textContent = fmtYen(m.preCpa);
+      el("tbPreCpaPct").textContent = pct(m.preCpa);
+      el("tbCpa").textContent = fmtYen(state.cpa);
+      el("tbCpaPct").textContent = pct(state.cpa);
+      el("tbNet").textContent = fmtYen(m.net);
+      el("tbNet").style.color = m.net < 0 ? "var(--red-text)" : "var(--text)";
+      el("tbNetPct").textContent = pct(m.net);
+
+      // Note box
+      el("presetNote").textContent = `${state.note}（チャネル補足：${m.ch.note}）`;
+
+      // Discord text
+      el("discordPreview").textContent = buildDiscordText(m);
+    }
+
+    function bindPair(numId, rangeId, key) {
+      el(numId).addEventListener("input", (e) => {
+        state[key] = Number(e.target.value) || 0;
+        const rg = el(rangeId);
+        if (rg) rg.value = Math.min(Number(rg.max), Math.max(Number(rg.min), state[key]));
+        recalc();
+      });
+      if (rangeId) {
+        el(rangeId).addEventListener("input", (e) => {
+          state[key] = Number(e.target.value) || 0;
+          el(numId).value = state[key];
+          recalc();
+        });
+      }
+    }
+
+    bindPair("inPrice", "rgPrice", "price");
+    bindPair("inFarmer", "rgFarmer", "farmer");
+    bindPair("inShipping", "rgShipping", "shipping");
+    bindPair("inPackaging", "rgPackaging", "packaging");
+    bindPair("inShrinkage", "rgShrinkage", "shrinkage");
+    bindPair("inCpa", "rgCpa", "cpa");
+
+    el("inName").addEventListener("input", (e) => {
+      state.name = e.target.value;
+      recalc();
+    });
+
+    el("inChannel").addEventListener("change", (e) => {
+      state.channel = e.target.value;
+      el("customRateWrap").classList.toggle("hidden", state.channel !== "custom");
+      recalc();
+    });
+
+    el("inCustomRate").addEventListener("input", (e) => {
+      state.customRate = Number(e.target.value) || 0;
+      recalc();
+    });
+
+    el("btnReset").addEventListener("click", () => {
+      applyPreset(state.activePresetId || PRESETS[0].id);
+      showToast("初期値に戻しました");
+    });
+
+    async function copyText(text, msg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(msg);
+      } catch (err) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(msg);
+      }
+    }
+
+    const handleCopyDiscord = () => copyText(el("discordPreview").textContent, "Discord用メモをコピーしました");
+    const handleShareUrl = () => copyText(buildShareUrl(), "数値入りの共有URLをコピーしました");
+
+    el("btnCopyDiscord").addEventListener("click", handleCopyDiscord);
+    el("btnCopyDiscordTop").addEventListener("click", handleCopyDiscord);
+    el("btnShareUrl").addEventListener("click", handleShareUrl);
+    el("btnShareUrl2").addEventListener("click", handleShareUrl);
+
+    function readSharedNumber(params, key, fallback = 0) {
+      const raw = params.get(key);
+      if (raw === null || raw.trim() === "") return fallback;
+      const value = Number(raw);
+      return Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER
+        ? value
+        : fallback;
+    }
+
+    function loadFromUrl() {
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      const params = fragment.has("p") ? fragment : new URLSearchParams(window.location.search);
+      if (!params.has("p")) return false;
+      const channel = params.get("ch");
+      state.activePresetId = "";
+      state.name = params.get("n") || "共有された試算";
+      state.price = readSharedNumber(params, "p", PRESETS[0].price);
+      state.farmer = readSharedNumber(params, "f");
+      state.shipping = readSharedNumber(params, "s");
+      state.packaging = readSharedNumber(params, "pk");
+      state.channel = Object.hasOwn(CHANNELS, channel) ? channel : PRESETS[0].channel;
+      state.customRate = readSharedNumber(params, "cr", DEFAULT_CUSTOM_RATE);
+      state.shrinkage = readSharedNumber(params, "sh", PRESETS[0].shrinkage);
+      state.cpa = readSharedNumber(params, "c", PRESETS[0].cpa);
+      state.note = "共有URLから読み込んだ条件です。自由に変更して再試算できます。";
+      return true;
+    }
+
+    function loadCalculator() {
+      if (loadFromUrl()) {
+        syncInputsFromState();
+        renderPresetButtons();
+        recalc();
+      } else {
+        applyPreset(PRESETS[0].id);
+      }
+    }
+
+    window.addEventListener("hashchange", loadCalculator);
+    loadCalculator();
+  </script>
+</body>
+</html>
